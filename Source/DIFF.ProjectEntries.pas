@@ -53,7 +53,7 @@ type
     procedure SortByKey;
     procedure SortByPaths(const ASortPaths: TArray<string>);
     procedure RenumberKeys;
-    function RemoveNotFound: Integer;
+    function RemoveMissing: Integer;
 
     ///  <summary>
     ///    True when entries were removed, reordered or their keys changed since
@@ -263,7 +263,7 @@ begin
   end;
 end;
 
-function TProjectEntryList.RemoveNotFound: Integer;
+function TProjectEntryList.RemoveMissing: Integer;
 var
   LIndex: Integer;
 begin

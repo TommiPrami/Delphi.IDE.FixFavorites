@@ -49,7 +49,7 @@ type
     procedure FillGrids;
     procedure LoadFromRegistry;
     procedure LoadSortPaths;
-    procedure RemoveNotFound(const AGrid: TStringGrid; const AEntries: TProjectEntryList);
+    procedure RemoveMissing(const AGrid: TStringGrid; const AEntries: TProjectEntryList);
     procedure SaveSortPaths;
     procedure SortEntries(const AGrid: TStringGrid; const AEntries: TProjectEntryList);
   end;
@@ -274,9 +274,9 @@ begin
   FillGrid(StringGridClosed, FClosed);
 end;
 
-procedure TDIFFMainForm.RemoveNotFound(const AGrid: TStringGrid; const AEntries: TProjectEntryList);
+procedure TDIFFMainForm.RemoveMissing(const AGrid: TStringGrid; const AEntries: TProjectEntryList);
 begin
-  AEntries.RemoveNotFound;
+  AEntries.RemoveMissing;
 
   FillGrid(AGrid, AEntries);
 end;
@@ -333,7 +333,7 @@ end;
 
 procedure TDIFFMainForm.ButtonFavoritesRemoveMissingClick(Sender: TObject);
 begin
-  RemoveNotFound(StringGridFavorites, FFavorites);
+  RemoveMissing(StringGridFavorites, FFavorites);
 end;
 
 procedure TDIFFMainForm.ButtonFavoritesSortClick(Sender: TObject);
@@ -343,7 +343,7 @@ end;
 
 procedure TDIFFMainForm.ButtonClosedRemoveMissingClick(Sender: TObject);
 begin
-  RemoveNotFound(StringGridClosed, FClosed);
+  RemoveMissing(StringGridClosed, FClosed);
 end;
 
 procedure TDIFFMainForm.ButtonClosedSortClick(Sender: TObject);
