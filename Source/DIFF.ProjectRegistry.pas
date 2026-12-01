@@ -35,6 +35,7 @@ var
   LName: string;
 begin
   AEntries.Clear;
+  AEntries.Modified := False;
 
   LRegistry := TRegistry.Create(KEY_READ);
   LNames := TStringList.Create;
@@ -87,6 +88,8 @@ begin
 
     if AMaxCountValueName <> '' then
       LRegistry.WriteInteger(AMaxCountValueName, AEntries.Count);
+
+    AEntries.Modified := False;
   finally
     LNames.Free;
     LRegistry.Free;

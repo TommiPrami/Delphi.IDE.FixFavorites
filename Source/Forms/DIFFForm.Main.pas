@@ -8,11 +8,11 @@ uses
 
 type
   TDIFFMainForm = class(TForm)
+    ButtonClosedRemoveMissing: TButton;
     ButtonClosedSort: TButton;
     ButtonFavoritesRemoveMissing: TButton;
     ButtonFavoritesSort: TButton;
     ButtonReload: TButton;
-    ButtonWriteRegistry: TButton;
     GroupBoxClosed: TGroupBox;
     GroupBoxFavorites: TGroupBox;
     LabelSortPaths: TLabel;
@@ -29,8 +29,8 @@ type
     procedure ButtonFavoritesRemoveMissingClick(Sender: TObject);
     procedure ButtonFavoritesSortClick(Sender: TObject);
     procedure ButtonReloadClick(Sender: TObject);
-    procedure ButtonWriteRegistryClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormResize(Sender: TObject);
@@ -41,6 +41,9 @@ type
     function GetGridEntries(const AGrid: TStringGrid): TProjectEntryList;
     function GetIniFileName: string;
     function GetSortPaths: TArray<string>;
+    function IsModified: Boolean;
+    function SaveToRegistry: Boolean;
+    procedure UpdateCaption;
     procedure AdjustColumnWidths(const AGrid: TStringGrid);
     procedure FillGrid(const AGrid: TStringGrid; const AEntries: TProjectEntryList);
     procedure FillGrids;
@@ -65,6 +68,7 @@ const
   INI_SECTION_SORT_PATHS = 'SortPaths';
   INI_KEY_SORT_PATH = 'Path';
   DELPHI_IDE_EXE_NAME = 'bds.exe';
+  MODIFIED_CAPTION_SUFFIX = ' *';
 
 function IsProcessRunning(const AExeName: string): Boolean;
 var
@@ -108,6 +112,58 @@ end;
 procedure TDIFFMainForm.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   SaveSortPaths;
+end;
+
+procedure TDIFFMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if not IsModified then
+    Exit;
+
+  case MessageDlg('Save changes to the registry?', mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
+    mrYes:
+      CanClose := SaveToRegistry;
+    mrNo:
+      CanClose := True;
+  else
+    CanClose := False;
+  end;
+end;
+
+function TDIFFMainForm.IsModified: Boolean;
+begin
+  Result := FFavorites.Modified or FClosed.Modified;
+end;
+
+function TDIFFMainForm.SaveToRegistry: Boolean;
+begin
+  // IDE writes these keys when it exits, which would overwrite our changes
+  while IsProcessRunning(DELPHI_IDE_EXE_NAME) do
+    if MessageDlg('Delphi IDE (' + DELPHI_IDE_EXE_NAME + ') is running, it overwrites these values when it exits.' +
+      sLineBreak + sLineBreak + 'Close the IDE and choose Retry.', mtWarning, [mbRetry, mbCancel], 0) <> mrRetry then
+      Exit(False);
+
+  if FFavorites.Modified then
+    SaveProjectEntries(FAVORITE_PROJECTS_KEY, FFavorites);
+
+  if FClosed.Modified then
+    SaveProjectEntries(CLOSED_PROJECTS_KEY, FClosed, MAX_CLOSED_FILES_VALUE);
+
+  Result := True;
+end;
+
+procedure TDIFFMainForm.UpdateCaption;
+var
+  LCaption: string;
+begin
+  LCaption := Caption;
+
+  if LCaption.EndsWith(MODIFIED_CAPTION_SUFFIX) then
+    LCaption := LCaption.Remove(LCaption.Length - MODIFIED_CAPTION_SUFFIX.Length);
+
+  if IsModified then
+    LCaption := LCaption + MODIFIED_CAPTION_SUFFIX;
+
+  Caption := LCaption;
 end;
 
 function TDIFFMainForm.GetIniFileName: string;
@@ -208,6 +264,8 @@ begin
   // Vertical scroll bar may have appeared or disappeared
   AdjustColumnWidths(AGrid);
   AGrid.Invalidate;
+
+  UpdateCaption;
 end;
 
 procedure TDIFFMainForm.FillGrids;
@@ -295,28 +353,8 @@ end;
 
 procedure TDIFFMainForm.ButtonReloadClick(Sender: TObject);
 begin
+  // Discards changes, closing right after this does not write to the registry
   LoadFromRegistry;
-end;
-
-procedure TDIFFMainForm.ButtonWriteRegistryClick(Sender: TObject);
-begin
-  // IDE writes these keys when it exits, which would overwrite our changes
-  if IsProcessRunning(DELPHI_IDE_EXE_NAME) then
-  begin
-    MessageDlg('Delphi IDE (' + DELPHI_IDE_EXE_NAME + ') is running.' + sLineBreak + sLineBreak +
-      'Close it first, it overwrites these values when it exits.', mtWarning, [mbOK], 0);
-    Exit;
-  end;
-
-  if MessageDlg('Write Favorite Projects and Closed Projects to the registry?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
-    Exit;
-
-  SaveProjectEntries(FAVORITE_PROJECTS_KEY, FFavorites);
-  SaveProjectEntries(CLOSED_PROJECTS_KEY, FClosed, MAX_CLOSED_FILES_VALUE);
-
-  FillGrids;
-
-  MessageDlg('Written to the registry.', mtInformation, [mbOK], 0);
 end;
 
 end.

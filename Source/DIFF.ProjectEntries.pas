@@ -45,6 +45,8 @@ type
   end;
 
   TProjectEntryList = class(TObjectList<TProjectEntry>)
+  strict private
+    FModified: Boolean;
   public
     constructor Create;
 
@@ -52,6 +54,12 @@ type
     procedure SortByPaths(const ASortPaths: TArray<string>);
     procedure RenumberKeys;
     function RemoveNotFound: Integer;
+
+    ///  <summary>
+    ///    True when entries were removed, reordered or their keys changed since
+    ///    the list was loaded from or saved to the registry.
+    ///  </summary>
+    property Modified: Boolean read FModified write FModified;
   end;
 
   function NaturalCompare(const ALeft, ARight: string): Integer;
@@ -240,9 +248,19 @@ end;
 procedure TProjectEntryList.RenumberKeys;
 var
   LIndex: Integer;
+  LKey: string;
 begin
+  // Keys follow the position, so a changed order (or a gap in the keys) shows up as a changed key
   for LIndex := 0 to Count - 1 do
-    Items[LIndex].Key := PROJECT_KEY_PREFIX + LIndex.ToString;
+  begin
+    LKey := PROJECT_KEY_PREFIX + LIndex.ToString;
+
+    if Items[LIndex].Key <> LKey then
+    begin
+      Items[LIndex].Key := LKey;
+      FModified := True;
+    end;
+  end;
 end;
 
 function TProjectEntryList.RemoveNotFound: Integer;
@@ -259,7 +277,10 @@ begin
     end;
 
   if Result > 0 then
+  begin
+    FModified := True;
     RenumberKeys;
+  end;
 end;
 
 end.

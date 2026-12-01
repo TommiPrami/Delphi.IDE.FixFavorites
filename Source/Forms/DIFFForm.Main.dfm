@@ -14,6 +14,7 @@ object DIFFMainForm: TDIFFMainForm
   Font.Style = []
   Position = poScreenCenter
   OnClose = FormClose
+  OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnResize = FormResize
@@ -193,15 +194,6 @@ object DIFFMainForm: TDIFFMainForm
       Caption = 'Reload from registry'
       TabOrder = 0
       OnClick = ButtonReloadClick
-    end
-    object ButtonWriteRegistry: TButton
-      Left = 146
-      Top = 8
-      Width = 130
-      Height = 25
-      Caption = 'Write to registry'
-      TabOrder = 1
-      OnClick = ButtonWriteRegistryClick
     end
   end
 end
